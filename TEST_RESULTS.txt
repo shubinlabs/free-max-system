@@ -1,0 +1,11 @@
+FREE MAX MVP 1.1.0 — TEST RESULTS
+Date: 2026-12-20
+Command: python3 -m unittest discover -s tests -v
+
+Ran 6 test methods
+Result: OK
+
+Regression: “Составь программу изучения Python” -> LEARNING
+Boundary coverage: 5 learning requests + 5 coding requests
+Runtime: Python standard library only
+Network/API calls: none
