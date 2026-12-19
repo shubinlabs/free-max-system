@@ -45,3 +45,20 @@ This is an intentionally small, safe router—not an autonomous agent. The user 
 - Treat generated code and claims as untrusted until reviewed.
 - Keep originals and backups of important files.
 - No API keys are required or read by this project.
+
+
+## Local Web Edition (experimental MVP)
+
+Start the local browser interface with Python 3.10+:
+
+```bash
+python -m freemax.web
+```
+
+Then open http://127.0.0.1:8765. The server binds to localhost only. Task routing works without API keys; optional cloud generation requires a configured Groq key and explicit per-request consent. See [Local Web Edition documentation](docs/08_LOCAL_WEB_EDITION.md).
+
+Run the complete test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
