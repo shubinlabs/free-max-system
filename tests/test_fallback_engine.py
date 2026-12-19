@@ -116,6 +116,13 @@ class FallbackEngineTests(unittest.TestCase):
         engine.generate(self.request)
         self.assertEqual(engine.quota_manager.snapshot("provider")["tokens"], 66)
 
+    def test_failed_attempt_keeps_estimate_when_actual_usage_is_unknown(self):
+        provider = FakeProvider("provider", error=RuntimeError("temporary failure"))
+        engine = FallbackEngine(ProviderRegistry([provider]))
+        with self.assertRaises(FallbackError):
+            engine.generate(self.request)
+        self.assertEqual(engine.quota_manager.snapshot("provider")["tokens"], 66)
+
     def test_runtime_error_diagnostic_does_not_expose_exception_details(self):
         provider = FakeProvider(
             "provider", error=RuntimeError("secret response body must not leak")
