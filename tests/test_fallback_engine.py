@@ -31,6 +31,10 @@ class FakeProvider:
         )
 
 
+class ImageOnlyProvider(FakeProvider):
+    capabilities = ProviderCapabilities(image_input=True)
+
+
 class FallbackEngineTests(unittest.TestCase):
     def setUp(self):
         self.request = ProviderRequest(
@@ -137,6 +141,34 @@ class FallbackEngineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bug"):
             FallbackEngine(ProviderRegistry([provider])).generate(self.request)
         self.assertEqual(provider.calls, 1)
+
+    def test_capability_filtering_precedes_fallback_execution(self):
+        image_only = ImageOnlyProvider("image-only")
+        text_primary = FakeProvider(
+            "text-primary", error=RuntimeError("temporary failure")
+        )
+        text_fallback = FakeProvider("text-fallback")
+        registry = ProviderRegistry([image_only, text_primary, text_fallback])
+
+        # Capability selection is a separate upstream step. Fallback receives
+        # only providers that can satisfy this request's required capability.
+        compatible = registry.find(capability="text_generation")
+        engine = FallbackEngine(ProviderRegistry(compatible))
+        response = engine.generate(self.request)
+
+        self.assertEqual(response.provider, "text-fallback")
+        self.assertEqual(image_only.calls, 0)
+        self.assertEqual(text_primary.calls, 1)
+        self.assertEqual(text_fallback.calls, 1)
+
+    def test_no_provider_supporting_required_capability_never_dispatches(self):
+        image_only = ImageOnlyProvider("image-only")
+        registry = ProviderRegistry([image_only])
+        compatible = registry.find(capability="text_generation")
+
+        with self.assertRaisesRegex(FallbackError, "No eligible AI provider"):
+            FallbackEngine(ProviderRegistry(compatible)).generate(self.request)
+        self.assertEqual(image_only.calls, 0)
 
 
 if __name__ == "__main__":
