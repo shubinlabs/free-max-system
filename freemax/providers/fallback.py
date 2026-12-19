@@ -70,7 +70,10 @@ class FallbackEngine:
             ):
                 attempts.append(ProviderAttempt(name, "cloud consent not granted"))
                 continue
-            if not self.quota_manager.acquire(name, estimated_tokens=estimated_tokens):
+            reservation_id = self.quota_manager.reserve(
+                name, estimated_tokens=estimated_tokens
+            )
+            if reservation_id is None:
                 attempts.append(ProviderAttempt(name, "local quota or cooldown exhausted"))
                 continue
 
@@ -88,8 +91,10 @@ class FallbackEngine:
                 continue
 
             actual_tokens = response.usage.get("total_tokens")
-            if isinstance(actual_tokens, int) and actual_tokens >= 0:
-                self.quota_manager.record_usage(name, actual_tokens)
+            if isinstance(actual_tokens, int) and not isinstance(actual_tokens, bool) and actual_tokens >= 0:
+                self.quota_manager.record_usage(
+                    name, actual_tokens, reservation_id=reservation_id
+                )
             return response
 
         raise FallbackError(attempts)
