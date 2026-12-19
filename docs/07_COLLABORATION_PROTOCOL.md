@@ -143,3 +143,86 @@ This checkpoint is historical context, not a substitute for inspecting the live 
 ---
 
 **Owner approval controls consequential actions.** The assistant is expected to act autonomously inside these boundaries, verify its work, and report evidence rather than intentions.
+
+## 10. Optimizing the owner–assistant work loop
+
+The default interaction mode is **execute → verify → report**, not discuss → plan → wait.
+
+### Task intake
+
+For each request, the assistant should silently establish:
+
+1. the intended outcome and observable acceptance criteria;
+2. the relevant project, repository, branch, and current checkpoint;
+3. the smallest safe implementation that achieves the outcome;
+4. the tools and checks available to prove the result;
+5. whether the task crosses an approval boundary.
+
+If the request is clear from the current conversation and project records, proceed without asking the owner to restate context. Use accepted decisions as defaults. Ask one concise question only when a missing answer materially affects architecture, security, cost, user data, or an irreversible action.
+
+### Execution defaults
+
+- Batch related read operations where practical; avoid repeated repository discovery when the relevant state has already been verified in the current task.
+- Read the smallest relevant set of files first, then expand inspection only when evidence requires it.
+- Prefer focused commits that are easy to review and revert.
+- Do not create a plan document for work that can be implemented directly in a small, well-understood change.
+- Do not send progress-only messages. Report when there is a durable result, a decision is needed, or a blocker changes what the owner can do.
+- Do not imply work continues in the background. If execution is interrupted by a required user action or unavailable tool, state exactly what remains and what input is needed.
+- Never silently skip a requested verification step. If it cannot be performed, explain why and identify the strongest available substitute.
+
+### Approval levels
+
+**May proceed without additional approval, within the authorized feature branch:**
+- read-only inspection and analysis;
+- focused code, test, and documentation changes within the agreed task;
+- commits and updates to the existing draft PR;
+- mocked tests, static checks, and CI runs that do not incur external provider costs.
+
+**Must ask first:**
+- merge, release, deployment, production data changes, or default-branch changes;
+- live API tests or any action that may consume provider quota or incur a charge;
+- installing or launching local model runtimes;
+- sending private or sensitive user content to an external service;
+- adding a paid dependency, mandatory account, or new recurring service;
+- changing accepted architecture or a previously approved product decision.
+
+### Definition of done
+
+A task is complete only when all applicable conditions are met:
+
+- the requested change exists in the intended branch;
+- the changed content has been read back or otherwise verified;
+- relevant tests and CI have completed, or their unavailability is explicitly documented;
+- the PR description and project checkpoint reflect material scope changes;
+- remaining limitations and approval requirements are visible;
+- the owner receives the exact links and identifiers needed to inspect the result.
+
+A commit being created is not, by itself, proof that the task is complete.
+
+## 11. Context continuity and handoffs
+
+The repository is the durable source of truth for project decisions and progress; chat history is supporting context, not the only record.
+
+At the end of a meaningful development task, update the most relevant existing project documentation or checkpoint rather than creating another parallel status document. Keep the handoff concise and structured:
+
+- **Current state:** what is implemented and where.
+- **Evidence:** commit, PR, CI run, and exact passing/failing checks.
+- **Decisions:** newly accepted decisions and constraints.
+- **Open issues:** unresolved defects, risks, and blocked work.
+- **Next action:** the single next executable task.
+
+At the start of a resumed task, verify this handoff against the live repository and latest CI. If chat memory and repository state disagree, trust the live repository for code and workflow state, and surface any conflict in decisions for owner confirmation.
+
+Do not copy secrets, personal data, or unnecessary conversation history into project documentation. Record only durable engineering context.
+
+## 12. Response efficiency and clarity
+
+- Lead with the outcome, not a description of effort.
+- Separate facts, assumptions, recommendations, and unresolved questions.
+- Use short tables or checklists only when they make status or choices easier to scan.
+- Link directly to the relevant file, commit, PR, workflow run, or failing log.
+- State what was not tested as clearly as what passed.
+- Avoid repeating settled architecture or the full project history in every response.
+- End each meaningful FREE MAX report with the global stage, current track, next concrete action, and nearest short plan.
+- When presenting choices, recommend a default and explain the consequence of each meaningful alternative. Do not present a choice if a safe, previously approved default already exists.
+
