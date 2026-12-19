@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from threading import RLock
 from time import monotonic
 from typing import Callable
+from uuid import uuid4
 
 
 class QuotaExceededError(RuntimeError):
@@ -32,8 +33,9 @@ class QuotaLimit:
 class QuotaManager:
     """Process-local rolling-window limits; it never queries provider accounts.
 
-    Failed attempts count toward request limits. Token usage is recorded from
-    normalized provider responses. State is intentionally in-memory for MVP.
+    Failed attempts count toward request limits. Token estimates are reserved
+    before dispatch and reconciled by reservation ID after a successful response.
+    State is intentionally in-memory for MVP.
     """
 
     def __init__(
@@ -74,32 +76,45 @@ class QuotaManager:
                 return False
             return True
 
-    def acquire(self, provider: str, *, estimated_tokens: int = 0) -> bool:
-        """Reserve one request slot; return False rather than raising on exhaustion."""
+    def reserve(self, provider: str, *, estimated_tokens: int = 0) -> str | None:
+        """Atomically reserve a request slot and return its reconciliation ID."""
         if not provider or estimated_tokens < 0:
             raise ValueError("Provider name and non-negative token estimate are required.")
         with self._lock:
             now = self._clock()
             if self._cooldowns.get(provider, 0.0) > now:
-                return False
+                return None
             limit = self._limit(provider)
             events = self._prune(provider, now)
             if limit.max_requests is not None and len(events) >= limit.max_requests:
-                return False
+                return None
             used_tokens = sum(event[1] for event in events)
             if limit.max_tokens is not None and used_tokens + estimated_tokens > limit.max_tokens:
-                return False
-            events.append([now, estimated_tokens])
-            return True
+                return None
+            reservation_id = uuid4().hex
+            events.append([now, estimated_tokens, reservation_id])
+            return reservation_id
 
-    def record_usage(self, provider: str, tokens: int) -> None:
-        """Replace the latest reservation's estimate with actual reported usage."""
+    def acquire(self, provider: str, *, estimated_tokens: int = 0) -> bool:
+        """Backward-compatible boolean reservation API."""
+        return self.reserve(provider, estimated_tokens=estimated_tokens) is not None
+
+    def record_usage(
+        self, provider: str, tokens: int, *, reservation_id: str | None = None
+    ) -> None:
+        """Reconcile one reservation; omitted IDs retain legacy latest-event behavior."""
         if tokens < 0:
             raise ValueError("Token usage must not be negative.")
         with self._lock:
             events = self._prune(provider, self._clock())
-            if events:
-                events[-1][1] = tokens
+            if reservation_id is None:
+                if events:
+                    events[-1][1] = tokens
+                return
+            for event in events:
+                if event[2] == reservation_id:
+                    event[1] = tokens
+                    return
 
     def set_cooldown(self, provider: str, seconds: float) -> None:
         if not provider or seconds < 0:
