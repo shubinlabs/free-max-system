@@ -17,6 +17,7 @@ class GeminiProviderError(RuntimeError):
 class GeminiProvider:
     """Optional cloud text provider. Requires explicit consent and disables storage."""
 
+    requires_cloud_consent = True
     name = "gemini"
     capabilities = ProviderCapabilities(text_generation=True)
     DEFAULT_MODEL = "gemini-3.5-flash-lite"
