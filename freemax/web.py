@@ -141,8 +141,19 @@ def create_server(host: str = "127.0.0.1", port: int = 8765,
                 return
 
             engine = FallbackEngine(ProviderRegistry(candidates))
-            request = ProviderRequest(prompt=task, max_tokens=512,
-                                      metadata={"allow_cloud": allow_cloud})
+            request = ProviderRequest(
+                prompt=task,
+                system_prompt=(
+                    "Отвечай на языке запроса пользователя. Давай содержательные, "
+                    "самодостаточные и достаточно подробные ответы: раскрывай ключевые "
+                    "аспекты, объясняй важные шаги и не пропускай существенные детали. "
+                    "Для простых вопросов отвечай кратко; для сложных задач, анализа, "
+                    "обучения и инструкций используй структурированную развёрнутую форму. "
+                    "Не добавляй повторов и не растягивай ответ без необходимости."
+                ),
+                max_tokens=2048,
+                metadata={"allow_cloud": allow_cloud},
+            )
             try:
                 response = engine.generate(request)
             except FallbackError as exc:
