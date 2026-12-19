@@ -71,8 +71,6 @@ button{cursor:pointer}
 .action.primary{background:#e8e3d9;color:#24211c;border-color:#e8e3d9;font-weight:700}
 .action.primary:hover{background:#fff}
 .action:disabled{opacity:.55;cursor:wait}
-.consent{display:flex;align-items:center;gap:7px;color:#aaa;font-size:11px;line-height:1.3}
-.consent input{accent-color:var(--accent);margin:0}
 .composer-hint{text-align:center;color:#858585;font-size:10px;margin:8px auto 0;width:min(780px,100%)}
 .mobile-new{display:none}
 @media(max-width:760px){
@@ -80,7 +78,7 @@ button{cursor:pointer}
  .conversation{padding:22px 16px}.composer-wrap{padding:8px 12px 12px}.message{gap:10px;grid-template-columns:30px minmax(0,1fr)}
  .welcome{min-height:42vh}.composer{border-radius:19px}
 }
-@media(max-width:440px){.local-pill{font-size:10px}.composer-bottom{align-items:flex-start;flex-direction:column}.composer-actions{width:100%;justify-content:space-between}.consent{font-size:10px}}
+@media(max-width:440px){.local-pill{font-size:10px}.composer-bottom{align-items:flex-start;flex-direction:column}.composer-actions{width:100%;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -112,20 +110,19 @@ button{cursor:pointer}
    <div class="composer">
     <textarea id="task" maxlength="12000" rows="2" aria-label="Сообщение" placeholder="Спросите о чём угодно"></textarea>
     <div class="composer-bottom">
-     <label class="consent"><input id="consent" type="checkbox"><span>Разрешить отправку в облачный ИИ</span></label>
      <div class="composer-actions">
       <button class="action" id="route">Подобрать инструменты</button>
       <button class="action primary" id="generate">Ответить <span aria-hidden="true">↑</span></button>
      </div>
     </div>
    </div>
-   <div class="composer-hint">Не отправляйте конфиденциальные данные в облачные сервисы. Согласие действует только на один запрос.</div>
+   <div class="composer-hint">Ответы автоматически генерируются подключённым облачным ИИ (Groq). Не отправляйте конфиденциальные данные.</div>
   </div>
  </main>
 </div>
 <script>
 const taskEl=document.getElementById("task"),feed=document.getElementById("feed"),conversation=document.getElementById("conversation");
-const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate"),consentEl=document.getElementById("consent");
+const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate");
 const categoryNames={coding:"Программирование",research:"Исследования",documents:"Работа с документами",learning:"Обучение",image:"Изображения",general:"Общие задачи"};
 const routeCopy={
  coding:{primary:"ChatGPT Free + GitHub",fallback:"Gemini Free / Claude Free + локальный Python",workflow:["Попросите ChatGPT изучить задачу и предложить минимальное изменение.","Используйте GitHub для контроля версий; перед принятием изменений запустите тесты локально.","Попросите вторую модель проверить критичную логику и граничные случаи."],verification:"Запустите тесты и изучите изменения. Не запускайте непроверенный код и не раскрывайте секреты."},
@@ -136,7 +133,6 @@ const routeCopy={
  general:{primary:"ChatGPT Free",fallback:"Gemini Free / Claude Free",workflow:["Опишите цель, ограничения и желаемый формат результата.","Попросите сначала дать краткий ответ и явно указать допущения.","Используйте вторую модель, если решение важно или остаётся неопределённость."],verification:"Проверьте фактические утверждения, допущения и соответствие результата поставленной задаче."}
 };
 const errorCopy={
- "Cloud use requires explicit consent for this request.":"Для использования облачного ИИ необходимо явно дать согласие на этот запрос.",
  "No configured provider supports text generation.":"Нет настроенного провайдера, поддерживающего генерацию текста.",
  "Task must be a non-empty string.":"Введите описание задачи.",
  "Task description must not be empty.":"Описание задачи не должно быть пустым.",
@@ -179,14 +175,14 @@ function addRoute(body,route){
  card.appendChild(el("p","muted","Проверка результата: "+copy.verification));body.appendChild(card)
 }
 function showError(body,message){body.appendChild(el("p","error",errorCopy[message]||message))}
-function resetChat(){feed.replaceChildren();const welcome=el("div","welcome");welcome.append(el("div","welcome-mark", "✳"),el("h1",null,"С чего начнём?"),el("p",null,"Опишите задачу. FREE MAX подберёт подходящие инструменты или подготовит ответ с помощью подключённого ИИ."));feed.appendChild(welcome);taskEl.value="";consentEl.checked=false;taskEl.focus()}
+function resetChat(){feed.replaceChildren();const welcome=el("div","welcome");welcome.append(el("div","welcome-mark", "✳"),el("h1",null,"С чего начнём?"),el("p",null,"Опишите задачу. FREE MAX подберёт подходящие инструменты или подготовит ответ с помощью подключённого ИИ."));feed.appendChild(welcome);taskEl.value="";taskEl.focus()}
 async function submit(path,button){
  const task=taskEl.value.trim();if(!task){taskEl.focus();return}
  const welcome=document.getElementById("welcome");if(welcome)welcome.remove();
  addMessage("user",task);const assistant=addMessage("assistant","");assistant.appendChild(el("p","answer-meta","Готовлю ответ…"));
  taskEl.value="";button.disabled=true;routeButton.disabled=true;generateButton.disabled=true;
  try{
-  const body={task};if(path==="/api/chat")body.allow_cloud=consentEl.checked;
+  const body={task};
   const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await response.json();assistant.replaceChildren(el("div","message-label","FREE MAX"));
   if(data.route&&path==="/api/route")addRoute(assistant,data.route);
