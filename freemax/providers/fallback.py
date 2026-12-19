@@ -53,7 +53,8 @@ class FallbackEngine:
             raise FallbackError([])
 
         attempts: list[ProviderAttempt] = []
-        estimated_tokens = request.max_tokens or 0
+        prompt_chars = len(request.prompt) + len(request.system_prompt or "")
+        estimated_tokens = (request.max_tokens or 0) + (prompt_chars + 3) // 4
         for name in names:
             try:
                 provider: AIProvider = self.registry.get(name)
@@ -82,7 +83,7 @@ class FallbackEngine:
                     self.quota_manager.set_cooldown(name, self.rate_limit_cooldown)
                 continue
 
-            actual_tokens = response.usage.get("total_tokens", 0)
+            actual_tokens = response.usage.get("total_tokens")
             if isinstance(actual_tokens, int) and actual_tokens >= 0:
                 self.quota_manager.record_usage(name, actual_tokens)
             return response
