@@ -25,12 +25,11 @@ class GeminiProviderTests(unittest.TestCase):
             provider.generate(ProviderRequest(prompt="hello"))
         opener.assert_not_called()
 
-    def test_generate_uses_common_contract_and_normalizes_response(self):
+    def test_generate_uses_interactions_contract_and_normalizes_response(self):
         opener = Mock(return_value=FakeHTTPResponse({
-            "candidates": [{"content": {"parts": [{"text": "Hello "}, {"text": "there"}]},
-                           "finishReason": "STOP"}],
-            "usageMetadata": {"promptTokenCount": 3, "candidatesTokenCount": 2,
-                              "totalTokenCount": 5},
+            "id": "interaction-123",
+            "status": "completed",
+            "output_text": "Hello there",
         }))
         provider = GeminiProvider(api_key="test-key", opener=opener)
         registry = ProviderRegistry([provider])
@@ -42,27 +41,40 @@ class GeminiProviderTests(unittest.TestCase):
         self.assertEqual(response.content, "Hello there")
         self.assertEqual(response.provider, "gemini")
         self.assertEqual(response.model, GeminiProvider.DEFAULT_MODEL)
-        self.assertEqual(response.usage["total_tokens"], 5)
+        self.assertEqual(response.raw_metadata["interaction_id"], "interaction-123")
         req = opener.call_args.args[0]
         self.assertEqual(req.get_header("X-goog-api-key"), "test-key")
+        self.assertTrue(req.full_url.endswith("/v1beta/interactions"))
         sent = json.loads(req.data)
-        self.assertEqual(sent["systemInstruction"]["parts"][0]["text"], "Be concise")
-        self.assertEqual(sent["generationConfig"]["maxOutputTokens"], 64)
+        self.assertEqual(sent["input"], "hello")
+        self.assertEqual(sent["system_instruction"], "Be concise")
+        self.assertEqual(sent["generation_config"]["max_output_tokens"], 64)
+        self.assertIs(sent["store"], False)
 
     def test_request_model_overrides_default(self):
-        opener = Mock(return_value=FakeHTTPResponse({
-            "candidates": [{"content": {"parts": [{"text": "ok"}]}}]
-        }))
+        opener = Mock(return_value=FakeHTTPResponse({"output_text": "ok"}))
         provider = GeminiProvider(api_key="test-key", opener=opener)
         response = provider.generate(ProviderRequest(
             prompt="hello", model="gemini-test", metadata={"allow_cloud": True}
         ))
         self.assertEqual(response.model, "gemini-test")
-        self.assertIn("/gemini-test:generateContent", opener.call_args.args[0].full_url)
+        self.assertEqual(json.loads(opener.call_args.args[0].data)["model"], "gemini-test")
+
+    def test_text_is_extracted_from_model_output_steps(self):
+        provider = GeminiProvider(api_key="test-key", opener=Mock(return_value=FakeHTTPResponse({
+            "steps": [{"type": "model_output", "content": [
+                {"type": "text", "text": "Hello from "},
+                {"type": "text", "text": "steps"},
+            ]}]
+        })))
+        response = provider.generate(ProviderRequest(
+            prompt="hello", metadata={"allow_cloud": True}
+        ))
+        self.assertEqual(response.content, "Hello from steps")
 
     def test_empty_response_is_reported(self):
         provider = GeminiProvider(api_key="test-key",
-                                  opener=Mock(return_value=FakeHTTPResponse({"candidates": []})))
+                                  opener=Mock(return_value=FakeHTTPResponse({"steps": []})))
         with self.assertRaises(GeminiProviderError):
             provider.generate(ProviderRequest(prompt="hello", metadata={"allow_cloud": True}))
 
