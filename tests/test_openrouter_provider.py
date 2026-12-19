@@ -78,6 +78,35 @@ class OpenRouterProviderTests(unittest.TestCase):
         with self.assertRaises(OpenRouterProviderError):
             provider.generate(ProviderRequest(prompt="hello", metadata={"allow_cloud": True}))
 
+    def test_http_error_is_reported_without_echoing_response_body(self):
+        import io
+        import urllib.error
+
+        opener = Mock(side_effect=urllib.error.HTTPError(
+            OpenRouterProvider.API_URL, 429, "Too Many Requests",
+            hdrs=None, fp=io.BytesIO(b'{"error":"private upstream detail"}'),
+        ))
+        provider = OpenRouterProvider(api_key="test-key", opener=opener)
+        with self.assertRaisesRegex(OpenRouterProviderError, "HTTP 429") as raised:
+            provider.generate(ProviderRequest(
+                prompt="hello", metadata={"allow_cloud": True}
+            ))
+        self.assertNotIn("private upstream detail", str(raised.exception))
+
+    def test_invalid_json_is_reported(self):
+        class InvalidJSONResponse(FakeHTTPResponse):
+            def __init__(self):
+                self.payload = b"not-json"
+
+        provider = OpenRouterProvider(
+            api_key="test-key",
+            opener=Mock(return_value=InvalidJSONResponse()),
+        )
+        with self.assertRaisesRegex(OpenRouterProviderError, "invalid JSON"):
+            provider.generate(ProviderRequest(
+                prompt="hello", metadata={"allow_cloud": True}
+            ))
+
 
 if __name__ == "__main__":
     unittest.main()
