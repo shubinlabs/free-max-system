@@ -19,7 +19,7 @@ class GeminiProvider:
 
     name = "gemini"
     capabilities = ProviderCapabilities(text_generation=True)
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
     API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
     def __init__(self, api_key: str | None = None, model: str | None = None,
