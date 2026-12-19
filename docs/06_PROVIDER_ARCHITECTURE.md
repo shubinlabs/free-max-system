@@ -9,7 +9,7 @@ The provider-neutral contract and registry remain vendor-independent. This incre
 - Uses Python standard library only; no mandatory SDK or extra package.
 - Sends text requests to the Gemini Developer API `generateContent` endpoint.
 - Reads the key from `GEMINI_API_KEY`; optional model override: `GEMINI_MODEL`.
-- Default model identifier: `gemini-2.5-flash`; callers can override it per request.
+- Default model identifier: `gemini-3.5-flash-lite`; callers can override it per request.
 - Uses the `x-goog-api-key` header; the key is never placed in URL, request metadata, or source control.
 - Maps the common prompt, system prompt, temperature, and max-token settings into the API request.
 - Normalizes generated text and token usage into `ProviderResponse`.
