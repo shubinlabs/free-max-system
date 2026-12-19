@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/provider-architecture
+      - feature/local-web-edition
   pull_request:
     branches:
       - main
+      - feature/provider-architecture
   workflow_dispatch:
 
 permissions:
