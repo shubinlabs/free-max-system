@@ -23,6 +23,7 @@ class FakeProvider:
     def generate(self, request):
         self.calls += 1
         self.asserted_consent = request.metadata.get("allow_cloud")
+        self.last_request = request
         return ProviderResponse(content="test response", provider=self.name,
                                 model="fake-model", usage={"total_tokens": 7})
 
@@ -82,6 +83,8 @@ class LocalWebTests(unittest.TestCase):
         self.assertEqual(data["response"]["provider"], "fake-cloud")
         self.assertEqual(self.provider.calls, 1)
         self.assertTrue(self.provider.asserted_consent)
+        self.assertEqual(self.provider.last_request.max_tokens, 2048)
+        self.assertIn("достаточно подробные ответы", self.provider.last_request.system_prompt)
 
     def test_rejects_invalid_task(self):
         with self.assertRaises(urllib.error.HTTPError) as raised:
