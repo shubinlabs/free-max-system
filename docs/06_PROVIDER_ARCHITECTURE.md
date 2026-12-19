@@ -23,7 +23,7 @@ The provider-neutral contract and registry remain vendor-independent. Groq is th
 
 - Optional maximum requests and tokens per window.
 - Request slots are consumed before a provider call, so failed attempts still count against the local request budget.
-- Estimated output tokens can be checked before dispatch; normalized actual token usage replaces the estimate after success.
+- Estimated output tokens are reserved atomically before dispatch; normalized actual token usage replaces the matching reservation after success. Each reservation has an ID, so concurrent provider responses cannot overwrite another request's accounting. If usage is absent, the estimate remains charged.
 - HTTP 429/rate-limit failures trigger a configurable local cooldown (30 seconds by default).
 - Limits are local safety controls, not a live view of provider account quotas. State resets when the process restarts.
 
@@ -44,7 +44,7 @@ quotas = QuotaManager({
 1. Skip providers that are not configured.
 2. Skip cloud providers unless the individual request explicitly includes `metadata={"allow_cloud": True}`.
 3. Skip providers whose local quota or cooldown blocks dispatch.
-4. Try the provider; on provider runtime errors, record the failure and continue.
+4. Reserve a request/token slot with a unique reservation ID, then try the provider; on provider runtime errors, record a sanitized failure and continue.
 5. Return the first successful normalized `ProviderResponse`; otherwise raise `FallbackError` with provider-level reasons.
 
 No paid provider is added automatically. Only providers explicitly registered by the application can be selected. The engine does not retry programming errors or silently grant cloud consent.
@@ -84,4 +84,4 @@ Unit tests mock provider boundaries and do not contact cloud APIs or consume pro
 PYTHONPATH=. python3 -m unittest discover -s tests -v
 ```
 
-The quota manager is in-memory and single-process. Persistent cross-process accounting, live provider quota discovery, adaptive token estimation, exponential backoff, and health-based routing are intentionally deferred.
+The quota manager is in-memory and single-process. Reservation IDs prevent cross-request reconciliation races within the process. Persistent cross-process accounting, live provider quota discovery, adaptive token estimation, exponential backoff, and health-based routing are intentionally deferred. Programming errors are not swallowed as provider failures; the engine only falls back on RuntimeError from provider adapters.
