@@ -65,6 +65,9 @@ class LocalWebTests(unittest.TestCase):
         self.assertIn(b"function renderMarkdown", body)
         self.assertIn(b"message-body", body)
         self.assertIn("Каждый запрос обрабатывается независимо".encode("utf-8"), body)
+        self.assertNotIn(b"id=\"consent\"", body)
+        self.assertNotIn("Разрешить отправку".encode("utf-8"), body)
+        self.assertIn("автоматически".encode("utf-8"), body)
 
     def test_route_endpoint_never_calls_provider(self):
         with self.post("/api/route", {"task": "Explain Python decorators"}) as response:
@@ -72,16 +75,8 @@ class LocalWebTests(unittest.TestCase):
         self.assertEqual(data["route"]["category"], "learning")
         self.assertEqual(self.provider.calls, 0)
 
-    def test_cloud_generation_requires_explicit_per_request_consent(self):
-        with self.assertRaises(urllib.error.HTTPError) as raised:
-            self.post("/api/chat", {"task": "Summarize this text"})
-        self.assertEqual(raised.exception.code, 403)
-        self.assertEqual(self.provider.calls, 0)
-
-    def test_cloud_generation_runs_only_after_explicit_consent(self):
-        with self.post("/api/chat", {
-            "task": "Summarize this text", "allow_cloud": True
-        }) as response:
+    def test_cloud_generation_is_automatic_without_consent_flag(self):
+        with self.post("/api/chat", {"task": "Summarize this text"}) as response:
             data = json.loads(response.read())
         self.assertEqual(data["response"]["provider"], "fake-cloud")
         self.assertEqual(self.provider.calls, 1)
