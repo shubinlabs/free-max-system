@@ -132,13 +132,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8765,
                 self._json(503, {"error": "No configured provider supports text generation.",
                                  "route": route_data})
                 return
-            allow_cloud = payload.get("allow_cloud") is True
-            if not allow_cloud and all(
-                getattr(p, "requires_cloud_consent", False) for p in candidates
-            ):
-                self._json(403, {"error": "Cloud use requires explicit consent for this request.",
-                                 "route": route_data, "providers": [p.name for p in candidates]})
-                return
+            # Local Edition uses the configured cloud provider automatically.
+            # The UI discloses this behavior; no per-request consent flag is required.
+            allow_cloud = True
 
             engine = FallbackEngine(ProviderRegistry(candidates))
             request = ProviderRequest(
@@ -173,7 +169,7 @@ def main() -> None:
     args = parser.parse_args()
     server = create_server(args.host, args.port)
     print(f"FREE MAX Local Edition: http://{args.host}:{server.server_port}")
-    print("Local-only server. Cloud API calls require per-request consent.")
+    print("Local-only server. Configured cloud providers are used automatically for generation.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
