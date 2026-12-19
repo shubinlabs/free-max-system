@@ -1,0 +1,95 @@
+import unittest
+
+from freemax.providers.base import ProviderCapabilities, ProviderRequest, ProviderResponse
+from freemax.providers.fallback import FallbackEngine, FallbackError
+from freemax.providers.quota import QuotaLimit, QuotaManager
+from freemax.providers.registry import ProviderRegistry
+
+
+class FakeProvider:
+    capabilities = ProviderCapabilities(text_generation=True)
+    requires_cloud_consent = True
+
+    def __init__(self, name, *, available=True, result=None, error=None):
+        self.name = name
+        self.available = available
+        self.result = result
+        self.error = error
+        self.calls = 0
+
+    def is_available(self):
+        return self.available
+
+    def generate(self, request):
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return self.result or ProviderResponse(
+            content=f"reply from {self.name}", provider=self.name,
+            usage={"total_tokens": 12},
+        )
+
+
+class FallbackEngineTests(unittest.TestCase):
+    def setUp(self):
+        self.request = ProviderRequest(
+            prompt="hello", max_tokens=64, metadata={"allow_cloud": True}
+        )
+
+    def test_falls_back_after_provider_error(self):
+        first = FakeProvider("first", error=RuntimeError("temporary failure"))
+        second = FakeProvider("second")
+        engine = FallbackEngine(ProviderRegistry([first, second]))
+        response = engine.generate(self.request)
+        self.assertEqual(response.provider, "second")
+        self.assertEqual(first.calls, 1)
+        self.assertEqual(second.calls, 1)
+
+    def test_skips_provider_without_cloud_consent(self):
+        first = FakeProvider("first")
+        engine = FallbackEngine(ProviderRegistry([first]))
+        with self.assertRaises(FallbackError) as raised:
+            engine.generate(ProviderRequest(prompt="private"))
+        self.assertIn("cloud consent not granted", str(raised.exception))
+        self.assertEqual(first.calls, 0)
+
+    def test_skips_unavailable_provider(self):
+        first = FakeProvider("first", available=False)
+        second = FakeProvider("second")
+        response = FallbackEngine(ProviderRegistry([first, second])).generate(self.request)
+        self.assertEqual(response.provider, "second")
+        self.assertEqual(first.calls, 0)
+
+    def test_skips_provider_when_local_quota_is_exhausted(self):
+        first = FakeProvider("first")
+        second = FakeProvider("second")
+        quotas = QuotaManager({"first": QuotaLimit(max_requests=1)})
+        self.assertTrue(quotas.acquire("first"))
+        response = FallbackEngine(
+            ProviderRegistry([first, second]), quotas
+        ).generate(self.request)
+        self.assertEqual(response.provider, "second")
+        self.assertEqual(first.calls, 0)
+
+    def test_http_429_applies_cooldown_before_next_call(self):
+        first = FakeProvider("first", error=RuntimeError("Provider API HTTP 429."))
+        second = FakeProvider("second")
+        engine = FallbackEngine(
+            ProviderRegistry([first, second]), rate_limit_cooldown=60
+        )
+        response = engine.generate(self.request)
+        self.assertEqual(response.provider, "second")
+        self.assertGreater(
+            engine.quota_manager.snapshot("first")["cooldown_remaining"], 0
+        )
+
+    def test_unknown_provider_is_recorded_and_next_is_tried(self):
+        second = FakeProvider("second")
+        response = FallbackEngine(ProviderRegistry([second])).generate(
+            self.request, provider_order=["missing", "second"]
+        )
+        self.assertEqual(response.provider, "second")
+
+
+if __name__ == "__main__":
+    unittest.main()
