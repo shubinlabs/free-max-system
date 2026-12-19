@@ -1,0 +1,12 @@
+{
+  "policy": "Free web UI first; no mandatory paid APIs. Verify changing limits before use.",
+  "providers": [
+    {"name": "ChatGPT Free", "role": ["general", "search", "deep_research", "files", "images", "github"], "url": "https://chatgpt.com/plans/free/", "status": "user-confirmed core access; tool limits apply"},
+    {"name": "Gemini Free", "role": ["general", "second_opinion"], "url": "https://gemini.google/us/subscriptions/", "status": "free tier; verify account-specific limits"},
+    {"name": "Claude Free", "role": ["general", "second_opinion", "artifacts", "files"], "url": "https://claude.com/pricing", "status": "free tier; usage-limited"},
+    {"name": "Perplexity Standard", "role": ["web_research"], "url": "https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you", "status": "free tier; Pro Search / Research limited"},
+    {"name": "Gemini Notebook", "role": ["source_grounded_research", "learning"], "url": "https://support.google.com/gemininotebook/", "status": "free limits apply"},
+    {"name": "GitHub Free", "role": ["version_control", "knowledge_base", "public_pages"], "url": "https://docs.github.com/en/get-started/learning-about-github/githubs-plans", "status": "free plan; usage allowances apply"},
+    {"name": "Ollama", "role": ["local_private_inference"], "url": "https://ollama.com/", "status": "optional local software; hardware/model requirements"}
+  ]
+}
