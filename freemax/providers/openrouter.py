@@ -17,6 +17,7 @@ class OpenRouterProviderError(RuntimeError):
 class OpenRouterProvider:
     """Optional cloud provider; every request requires explicit cloud consent."""
 
+    requires_cloud_consent = True
     name = "openrouter"
     capabilities = ProviderCapabilities(text_generation=True)
     DEFAULT_MODEL = "openrouter/free"
