@@ -46,7 +46,7 @@ When a task requires an approval boundary, prepare the safe work up to that boun
 3. Keep changes focused and make commit messages describe the actual change.
 4. Update the existing PR when the work belongs to that scope. Do not create a duplicate PR.
 5. Keep PR #1 as Draft until the owner explicitly asks to change its status.
-6. Never force-push, rewrite shared history, merge, or modify `main) without explicit approval.
+6. Never force-push, rewrite shared history, merge, or modify `main` without explicit approval.
 7. After each write, read the changed file or commit metadata back from GitHub to verify that the intended content was saved.
 8. If the branch head has changed unexpectedly, inspect and reconcile before retrying; do not overwrite another change.
 
