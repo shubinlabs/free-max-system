@@ -22,7 +22,7 @@ button:disabled{opacity:.55;cursor:wait}
 .consent{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px;margin-top:15px}
 .consent input{margin-top:4px;accent-color:var(--accent)}
 .hint,.muted{color:var(--muted);font-size:13px}
-.result{white-space:pre-wrap;overflow-wrap:anywhere}.result h2{font-size:17px;margin:0 0 12px}
+.result{white-space:pre-wrap;overflow-wrap:anywhere}.result h2{font-size:18px;margin:0 0 12px}.result .ai-answer{font-size:18px;line-height:1.75;max-width:78ch;margin:10px 0 16px}
 .error{color:var(--danger)}.hidden{display:none}
 .provider{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;margin:4px 5px 0 0;color:var(--muted);font-size:12px}
 footer{color:var(--muted);font-size:12px;margin-top:28px}
@@ -83,7 +83,7 @@ async function submit(path,button){
   if(!response.ok){const p=document.createElement("p");p.className="error";p.textContent=errorCopy[data.error]||"Не удалось выполнить запрос: "+(data.error||"неизвестная ошибка");result.appendChild(p)}
   else if(data.response){
    const heading=document.createElement("h2");heading.textContent="Ответ ИИ · "+data.response.provider;result.appendChild(heading);
-   const answer=document.createElement("p");answer.textContent=data.response.content;result.appendChild(answer);
+   const answer=document.createElement("p");answer.className="ai-answer";answer.textContent=data.response.content;result.appendChild(answer);
    if(data.response.model){const meta=document.createElement("p");meta.className="muted";meta.textContent="Модель: "+data.response.model;result.appendChild(meta)}
   }
  }catch(error){showError("Не удалось связаться с локальным сервером FREE MAX. Проверьте, запущен ли он.")}
