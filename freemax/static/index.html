@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>FREE MAX — Local Edition</title>
+<style>
+:root{color-scheme:light dark;--bg:#111318;--panel:#1b1e25;--line:#343945;--text:#f1eee8;--muted:#a7a9b0;--accent:#c6a77b;--danger:#e39a91}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
+main{width:min(900px,calc(100% - 32px));margin:auto;padding:42px 0 64px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:30px}
+.brand{font-size:14px;letter-spacing:.18em;color:var(--accent);font-weight:700}
+.local{color:var(--muted);font-size:12px;border:1px solid var(--line);padding:5px 9px;border-radius:99px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.08;letter-spacing:-.04em;margin:0 0 12px}
+.intro{color:var(--muted);max-width:650px;margin:0 0 28px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
+label{display:block;font-weight:600;margin-bottom:9px}
+textarea{width:100%;min-height:125px;resize:vertical;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:14px;font:inherit}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{border:1px solid var(--accent);border-radius:999px;padding:10px 17px;background:var(--accent);color:#191714;font-weight:700;cursor:pointer}
+button.secondary{background:transparent;color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.55;cursor:wait}
+.consent{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px;margin-top:15px}
+.consent input{margin-top:4px;accent-color:var(--accent)}
+.hint,.muted{color:var(--muted);font-size:13px}
+.result{white-space:pre-wrap;overflow-wrap:anywhere}.result h2{font-size:17px;margin:0 0 12px}
+.error{color:var(--danger)}.hidden{display:none}
+.provider{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;margin:4px 5px 0 0;color:var(--muted);font-size:12px}
+footer{color:var(--muted);font-size:12px;margin-top:28px}
+@media(max-width:560px){main{padding-top:26px}.panel{padding:16px}header{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">FREE MAX SYSTEM</div><div class="local">● LOCAL EDITION</div></header>
+<h1>Your work.<br>Routed intelligently.</h1>
+<p class="intro">A private local workspace for task routing, with optional cloud generation. The task router works without API keys or internet access.</p>
+<section class="panel">
+<label for="task">What would you like to do?</label>
+<textarea id="task" maxlength="12000" placeholder="Describe your task… / Опишите задачу…"></textarea>
+<div class="actions"><button id="route">Route task</button><button id="generate" class="secondary">Generate with AI</button></div>
+<label class="consent"><input id="consent" type="checkbox"><span>I explicitly allow this task to be sent to a configured cloud AI provider for this request. Do not enable for confidential or sensitive content.</span></label>
+<p class="hint">Cloud generation is optional. Consent starts unchecked and applies only to this request.</p>
+</section>
+<section id="output" class="panel hidden" aria-live="polite"><div id="result" class="result"></div></section>
+<section class="panel"><h2 style="font-size:17px;margin:0 0 8px">Connected providers</h2><div id="providers" class="muted">Checking local configuration…</div><p class="hint">Availability checks only local configuration; no API request is made.</p></section>
+<footer>FREE MAX 1.0 · Runs on this computer · No mandatory paid services</footer>
+</main>
+<script>
+const taskEl=document.getElementById("task"),output=document.getElementById("output"),result=document.getElementById("result");
+const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate");
+function showError(message){output.classList.remove("hidden");result.innerHTML="";const p=document.createElement("p");p.className="error";p.textContent=message;result.appendChild(p)}
+function renderRoute(route){
+ const section=document.createElement("div"),title=document.createElement("h2");
+ title.textContent="Recommended workflow · "+route.category.toUpperCase();section.appendChild(title);
+ const primary=document.createElement("p");primary.textContent="Primary: "+route.primary;section.appendChild(primary);
+ const fallback=document.createElement("p");fallback.textContent="Fallback: "+route.fallback;section.appendChild(fallback);
+ const list=document.createElement("ol");route.workflow.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.appendChild(li)});section.appendChild(list);
+ const verify=document.createElement("p");verify.className="muted";verify.textContent="Verification: "+route.verification;section.appendChild(verify);return section
+}
+async function submit(path,button){
+ const task=taskEl.value.trim();if(!task){showError("Describe a task first.");taskEl.focus();return}
+ button.disabled=true;button.textContent="Working…";
+ try{
+  const body={task};if(path==="/api/chat")body.allow_cloud=document.getElementById("consent").checked;
+  const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await response.json();output.classList.remove("hidden");result.innerHTML="";
+  if(data.route)result.appendChild(renderRoute(data.route));
+  if(!response.ok){const p=document.createElement("p");p.className="error";p.textContent=data.error||"Request failed.";result.appendChild(p)}
+  else if(data.response){
+   const heading=document.createElement("h2");heading.textContent="AI response · "+data.response.provider;result.appendChild(heading);
+   const answer=document.createElement("p");answer.textContent=data.response.content;result.appendChild(answer);
+   if(data.response.model){const meta=document.createElement("p");meta.className="muted";meta.textContent="Model: "+data.response.model;result.appendChild(meta)}
+  }
+ }catch(error){showError("Could not reach the local FREE MAX server. Check that it is running.")}
+ finally{button.disabled=false;button.textContent=path==="/api/route"?"Route task":"Generate with AI"}
+}
+routeButton.addEventListener("click",()=>submit("/api/route",routeButton));
+generateButton.addEventListener("click",()=>submit("/api/chat",generateButton));
+fetch("/api/providers").then(r=>r.json()).then(data=>{
+ const root=document.getElementById("providers");root.textContent="";
+ if(!data.providers||!data.providers.length){root.textContent="No providers registered.";return}
+ data.providers.forEach(p=>{const tag=document.createElement("span");tag.className="provider";tag.textContent=p.name+" · "+(p.available?"configured":"not configured");root.appendChild(tag)})
+}).catch(()=>{document.getElementById("providers").textContent="Provider status unavailable."});
+</script></body></html>
