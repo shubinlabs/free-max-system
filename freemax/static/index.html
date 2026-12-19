@@ -1,52 +1,131 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>FREE MAX — Локальная версия</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>FREE MAX — AI workspace</title>
 <style>
-:root{color-scheme:light dark;--bg:#111318;--panel:#1b1e25;--line:#343945;--text:#f1eee8;--muted:#a7a9b0;--accent:#c6a77b;--danger:#e39a91}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
-main{width:min(900px,calc(100% - 32px));margin:auto;padding:42px 0 64px}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:30px}
-.brand{font-size:14px;letter-spacing:.18em;color:var(--accent);font-weight:700}
-.local{color:var(--muted);font-size:12px;border:1px solid var(--line);padding:5px 9px;border-radius:99px}
-h1{font-size:clamp(30px,6vw,48px);line-height:1.08;letter-spacing:-.04em;margin:0 0 12px}
-.intro{color:var(--muted);max-width:650px;margin:0 0 28px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}
-label{display:block;font-weight:600;margin-bottom:9px}
-textarea{width:100%;min-height:125px;resize:vertical;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:14px;font:inherit}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-button{border:1px solid var(--accent);border-radius:999px;padding:10px 17px;background:var(--accent);color:#191714;font-weight:700;cursor:pointer}
-button.secondary{background:transparent;color:var(--text);border-color:var(--line)}
-button:disabled{opacity:.55;cursor:wait}
-.consent{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:13px;margin-top:15px}
-.consent input{margin-top:4px;accent-color:var(--accent)}
-.hint,.muted{color:var(--muted);font-size:13px}
-.result{white-space:pre-wrap;overflow-wrap:anywhere}.result h2{font-size:18px;margin:0 0 12px}.result .ai-answer{font-size:18px;line-height:1.75;max-width:78ch;margin:10px 0 16px}
-.error{color:var(--danger)}.hidden{display:none}
-.provider{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;margin:4px 5px 0 0;color:var(--muted);font-size:12px}
-footer{color:var(--muted);font-size:12px;margin-top:28px}
-@media(max-width:560px){main{padding-top:26px}.panel{padding:16px}header{align-items:flex-start}}
+:root{color-scheme:dark;--app:#212121;--sidebar:#171717;--surface:#2f2f2f;--surface-hover:#383838;--line:#424242;--text:#ececec;--muted:#a1a1aa;--accent:#d6b88c;--accent-ink:#211b13;--danger:#f2a7a0;--user:#303030;--code:#171717}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--app);color:var(--text);font:15px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,textarea{font:inherit}
+button{cursor:pointer}
+.app{height:100dvh;display:grid;grid-template-columns:252px minmax(0,1fr);overflow:hidden}
+.sidebar{background:var(--sidebar);border-right:1px solid #292929;padding:18px 13px;display:flex;flex-direction:column;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;padding:5px 8px 14px;font-size:14px;font-weight:700;letter-spacing:.08em}
+.brand-mark{width:28px;height:28px;border:1px solid #777;border-radius:9px;display:grid;place-items:center;color:var(--accent);font-size:15px}
+.new-chat{width:100%;display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #444;border-radius:12px;background:transparent;color:var(--text);text-align:left}
+.new-chat:hover{background:#242424}
+.new-chat .plus{font-size:20px;line-height:1;color:var(--accent)}
+.side-note{margin-top:auto;padding:12px 10px;color:var(--muted);font-size:12px;line-height:1.55}
+.side-status{display:flex;align-items:center;gap:8px;color:#b9cbb9;margin-top:10px}
+.dot{width:7px;height:7px;border-radius:50%;background:#83b58c;display:inline-block}
+.main{min-width:0;display:flex;flex-direction:column;position:relative}
+.topbar{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;border-bottom:1px solid rgba(255,255,255,.055)}
+.top-title{font-size:14px;font-weight:600;color:#e6e6e6}
+.local-pill{font-size:11px;color:var(--muted);border:1px solid #444;border-radius:999px;padding:5px 9px}
+.conversation{flex:1;overflow-y:auto;scroll-behavior:smooth;padding:34px 24px 24px}
+.feed{width:min(780px,100%);margin:0 auto}
+.welcome{min-height:48vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 0 34px}
+.welcome-mark{width:48px;height:48px;border:1px solid #555;border-radius:16px;display:grid;place-items:center;color:var(--accent);font-size:24px;margin-bottom:22px}
+.welcome h1{font-size:clamp(27px,4vw,36px);line-height:1.2;letter-spacing:-.035em;font-weight:600;margin:0 0 10px}
+.welcome p{max-width:510px;color:var(--muted);margin:0;font-size:14px}
+.message{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;margin:0 auto 30px;max-width:760px}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex-shrink:0}
+.avatar.user{background:#555;color:white}
+.avatar.assistant{background:#3b453d;color:#c4ddc8}
+.message-body{min-width:0;padding-top:2px}
+.message-label{font-size:12px;color:var(--muted);margin:0 0 7px;font-weight:600}
+.user-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--user);border-radius:18px;padding:11px 15px;display:inline-block;max-width:100%;line-height:1.6}
+.answer{font-size:15.5px;line-height:1.8;overflow-wrap:anywhere}
+.answer p{margin:0 0 15px}
+.answer h1,.answer h2,.answer h3{line-height:1.35;letter-spacing:-.02em;margin:24px 0 10px;font-weight:650}
+.answer h1{font-size:24px}.answer h2{font-size:20px}.answer h3{font-size:17px}
+.answer ul,.answer ol{padding-left:25px;margin:8px 0 18px}
+.answer li{padding-left:4px;margin:5px 0}
+.answer strong{font-weight:700;color:#fff}
+.answer em{color:#ddd}
+.answer code{font: .88em ui-monospace,SFMono-Regular,Menlo,monospace;background:#414141;border-radius:5px;padding:2px 5px}
+.answer pre{background:var(--code);border:1px solid #3a3a3a;border-radius:12px;padding:15px 17px;overflow-x:auto;margin:12px 0 18px}
+.answer pre code{background:none;padding:0;border-radius:0;font-size:13px;line-height:1.65;color:#e4e4e7}
+.answer blockquote{border-left:3px solid #777;margin:14px 0;padding:3px 0 3px 15px;color:#c4c4c4}
+.answer hr{border:0;border-top:1px solid #444;margin:22px 0}
+.answer-meta{font-size:11px;color:#888;margin-top:14px}
+.route-card{border:1px solid #444;border-radius:13px;padding:15px 17px;margin:0 0 15px;background:rgba(255,255,255,.025)}
+.route-card h3{font-size:15px;margin:0 0 10px}
+.route-card p{margin:7px 0}
+.route-card ol{padding-left:22px;margin:8px 0}
+.route-card .muted{color:var(--muted);font-size:13px}
+.error{color:var(--danger)}
+.composer-wrap{flex:0 0 auto;padding:10px 24px 17px;background:linear-gradient(180deg,rgba(33,33,33,0),var(--app) 16%)}
+.composer{width:min(780px,100%);margin:0 auto;border:1px solid #555;border-radius:24px;background:var(--surface);padding:12px 14px 10px;box-shadow:0 8px 30px rgba(0,0,0,.14)}
+.composer:focus-within{border-color:#777}
+#task{display:block;width:100%;min-height:58px;max-height:220px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:3px 5px;font:15px/1.6 inherit}
+#task::placeholder{color:#a1a1a1}
+.composer-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 2px 0}
+.composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.action{border:1px solid #555;border-radius:999px;padding:7px 12px;background:transparent;color:#ddd;font-size:12px}
+.action:hover{background:var(--surface-hover)}
+.action.primary{background:#e8e3d9;color:#24211c;border-color:#e8e3d9;font-weight:700}
+.action.primary:hover{background:#fff}
+.action:disabled{opacity:.55;cursor:wait}
+.consent{display:flex;align-items:center;gap:7px;color:#aaa;font-size:11px;line-height:1.3}
+.consent input{accent-color:var(--accent);margin:0}
+.composer-hint{text-align:center;color:#858585;font-size:10px;margin:8px auto 0;width:min(780px,100%)}
+.mobile-new{display:none}
+@media(max-width:760px){
+ .app{grid-template-columns:1fr}.sidebar{display:none}.topbar{padding:0 16px}.mobile-new{display:inline-flex;border:0;background:transparent;color:var(--text);font-size:20px}
+ .conversation{padding:22px 16px}.composer-wrap{padding:8px 12px 12px}.message{gap:10px;grid-template-columns:30px minmax(0,1fr)}
+ .welcome{min-height:42vh}.composer{border-radius:19px}
+}
+@media(max-width:440px){.local-pill{font-size:10px}.composer-bottom{align-items:flex-start;flex-direction:column}.composer-actions{width:100%;justify-content:space-between}.consent{font-size:10px}}
 </style>
 </head>
-<body><main>
-<header><div class="brand">FREE MAX SYSTEM</div><div class="local">● ЛОКАЛЬНАЯ ВЕРСИЯ</div></header>
-<h1>Ваши задачи.<br>Умная маршрутизация.</h1>
-<p class="intro">Личное рабочее пространство на вашем компьютере: определение подходящего инструмента и, при желании, генерация ответа с помощью облачного ИИ. Маршрутизатор задач работает без API-ключей и подключения к интернету.</p>
-<section class="panel">
-<label for="task">Что вы хотите сделать?</label>
-<textarea id="task" maxlength="12000" placeholder="Опишите свою задачу…"></textarea>
-<div class="actions"><button id="route">Подобрать инструменты</button><button id="generate" class="secondary">Получить ответ от ИИ</button></div>
-<label class="consent"><input id="consent" type="checkbox"><span>Я явно разрешаю отправить эту задачу подключённому облачному ИИ-провайдеру для выполнения этого запроса. Не включайте эту опцию для конфиденциальных и чувствительных данных.</span></label>
-<p class="hint">Использование облачного ИИ необязательно. Согласие изначально выключено и действует только для одного запроса.</p>
-</section>
-<section id="output" class="panel hidden" aria-live="polite"><div id="result" class="result"></div></section>
-<section class="panel"><h2 style="font-size:17px;margin:0 0 8px">Подключённые ИИ-провайдеры</h2><div id="providers" class="muted">Проверяем локальные настройки…</div><p class="hint">Проверяется только локальная конфигурация. Запросы к API провайдеров не выполняются.</p></section>
-<footer>FREE MAX 1.0 · Работает на вашем компьютере · Платные сервисы не обязательны</footer>
-</main>
+<body>
+<div class="app">
+ <aside class="sidebar">
+  <div class="brand"><span class="brand-mark">✳</span><span>FREE MAX</span></div>
+  <button class="new-chat" id="newChat"><span class="plus">＋</span><span>Новый запрос</span></button>
+  <div class="side-note">Локальное рабочее пространство для задач, исследований и обучения.
+   <div class="side-status"><span class="dot"></span> Сервер работает локально</div>
+   <p>История существует только в этой вкладке. Каждый запрос обрабатывается независимо.</p>
+  </div>
+ </aside>
+ <main class="main">
+  <header class="topbar">
+   <button class="mobile-new" id="mobileNew" aria-label="Новый запрос">＋</button>
+   <div class="top-title">Рабочее пространство</div>
+   <div class="local-pill">● ЛОКАЛЬНАЯ ВЕРСИЯ</div>
+  </header>
+  <section class="conversation" id="conversation" aria-live="polite">
+   <div class="feed" id="feed">
+    <div class="welcome" id="welcome">
+     <div class="welcome-mark">✳</div>
+     <h1>С чего начнём?</h1>
+     <p>Опишите задачу. FREE MAX подберёт подходящие инструменты или подготовит ответ с помощью подключённого ИИ.</p>
+    </div>
+   </div>
+  </section>
+  <div class="composer-wrap">
+   <div class="composer">
+    <textarea id="task" maxlength="12000" rows="2" aria-label="Сообщение" placeholder="Спросите о чём угодно"></textarea>
+    <div class="composer-bottom">
+     <label class="consent"><input id="consent" type="checkbox"><span>Разрешить отправку в облачный ИИ</span></label>
+     <div class="composer-actions">
+      <button class="action" id="route">Подобрать инструменты</button>
+      <button class="action primary" id="generate">Ответить <span aria-hidden="true">↑</span></button>
+     </div>
+    </div>
+   </div>
+   <div class="composer-hint">Не отправляйте конфиденциальные данные в облачные сервисы. Согласие действует только на один запрос.</div>
+  </div>
+ </main>
+</div>
 <script>
-const taskEl=document.getElementById("task"),output=document.getElementById("output"),result=document.getElementById("result");
-const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate");
+const taskEl=document.getElementById("task"),feed=document.getElementById("feed"),conversation=document.getElementById("conversation");
+const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate"),consentEl=document.getElementById("consent");
 const categoryNames={coding:"Программирование",research:"Исследования",documents:"Работа с документами",learning:"Обучение",image:"Изображения",general:"Общие задачи"};
 const routeCopy={
  coding:{primary:"ChatGPT Free + GitHub",fallback:"Gemini Free / Claude Free + локальный Python",workflow:["Попросите ChatGPT изучить задачу и предложить минимальное изменение.","Используйте GitHub для контроля версий; перед принятием изменений запустите тесты локально.","Попросите вторую модель проверить критичную логику и граничные случаи."],verification:"Запустите тесты и изучите изменения. Не запускайте непроверенный код и не раскрывайте секреты."},
@@ -63,37 +142,68 @@ const errorCopy={
  "Task description must not be empty.":"Описание задачи не должно быть пустым.",
  "Task is too long (maximum 12,000 characters).":"Слишком длинная задача. Максимум — 12 000 символов."
 };
-function showError(message){output.classList.remove("hidden");result.innerHTML="";const p=document.createElement("p");p.className="error";p.textContent=errorCopy[message]||message;result.appendChild(p)}
-function renderRoute(route){
- const copy=routeCopy[route.category]||routeCopy.general,section=document.createElement("div"),title=document.createElement("h2");
- title.textContent="Рекомендуемый сценарий · "+(categoryNames[route.category]||"Общие задачи");section.appendChild(title);
- const primary=document.createElement("p");primary.textContent="Основной инструмент: "+copy.primary;section.appendChild(primary);
- const fallback=document.createElement("p");fallback.textContent="Альтернативы: "+copy.fallback;section.appendChild(fallback);
- const list=document.createElement("ol");copy.workflow.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.appendChild(li)});section.appendChild(list);
- const verify=document.createElement("p");verify.className="muted";verify.textContent="Проверка результата: "+copy.verification;section.appendChild(verify);return section
+function el(tag,cls,text){const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node}
+function inlineMarkdown(parent,text){
+ const pattern=/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;let last=0,match;
+ while((match=pattern.exec(text))){if(match.index>last)parent.appendChild(document.createTextNode(text.slice(last,match.index)));
+ const token=match[0],node=token.startsWith("`")?el("code",null,token.slice(1,-1)):token.startsWith("**")?el("strong",null,token.slice(2,-2)):el("em",null,token.slice(1,-1));
+ parent.appendChild(node);last=pattern.lastIndex}
+ if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)))
 }
+function renderMarkdown(target,source){
+ const lines=String(source||"").replace(/\r\n?/g,"\n").split("\n");let i=0,paragraph=[];
+ const flush=()=>{if(!paragraph.length)return;const p=el("p");inlineMarkdown(p,paragraph.join(" "));target.appendChild(p);paragraph=[]};
+ while(i<lines.length){
+  const line=lines[i];
+  if(line.trim().startsWith("```")){flush();i++;const code=[];while(i<lines.length&&!lines[i].trim().startsWith("```"))code.push(lines[i++]);if(i<lines.length)i++;const pre=el("pre"),node=el("code",null,code.join("\n"));pre.appendChild(node);target.appendChild(pre);continue}
+  const heading=line.match(/^(#{1,3})\s+(.+)$/);if(heading){flush();const h=el("h"+heading[1].length);inlineMarkdown(h,heading[2]);target.appendChild(h);i++;continue}
+  if(/^\s*[-*]\s+/.test(line)||/^\s*\d+[.)]\s+/.test(line)){flush();const ordered=/^\s*\d+[.)]\s+/.test(line),list=el(ordered?"ol":"ul");while(i<lines.length&&(/^\s*[-*]\s+/.test(lines[i])||/^\s*\d+[.)]\s+/.test(lines[i]))){const item=el("li"),value=lines[i].replace(/^\s*(?:[-*]|\d+[.)])\s+/,"");inlineMarkdown(item,value);list.appendChild(item);i++}target.appendChild(list);continue}
+  if(/^\s*>\s?/.test(line)){flush();const quote=el("blockquote");while(i<lines.length&&/^\s*>/.test(lines[i])){const p=el("p");inlineMarkdown(p,lines[i++].replace(/^\s*>\s?/,""));quote.appendChild(p)}target.appendChild(quote);continue}
+  if(/^\s*[-*_]{3,}\s*$/.test(line)){flush();target.appendChild(el("hr"));i++;continue}
+  if(!line.trim()){flush();i++;continue}
+  paragraph.push(line.trim());i++
+ }
+ flush()
+}
+function addMessage(kind,text){
+ const row=el("article","message"),avatar=el("div","avatar "+kind,kind==="user"?"В":"✳"),body=el("div","message-body");
+ body.appendChild(el("div","message-label",kind==="user"?"Вы":"FREE MAX"));
+ if(kind==="user")body.appendChild(el("div","user-text",text));else{const answer=el("div","answer");renderMarkdown(answer,text);body.appendChild(answer)}
+ row.append(avatar,body);feed.appendChild(row);return body
+}
+function addRoute(body,route){
+ const copy=routeCopy[route.category]||routeCopy.general,card=el("section","route-card");
+ card.appendChild(el("h3",null,"Рекомендуемый сценарий · "+(categoryNames[route.category]||"Общие задачи")));
+ card.appendChild(el("p",null,"Основной инструмент: "+copy.primary));card.appendChild(el("p",null,"Альтернативы: "+copy.fallback));
+ const list=el("ol");copy.workflow.forEach(item=>list.appendChild(el("li",null,item)));card.appendChild(list);
+ card.appendChild(el("p","muted","Проверка результата: "+copy.verification));body.appendChild(card)
+}
+function showError(body,message){body.appendChild(el("p","error",errorCopy[message]||message))}
+function resetChat(){feed.replaceChildren();const welcome=el("div","welcome");welcome.append(el("div","welcome-mark", "✳"),el("h1",null,"С чего начнём?"),el("p",null,"Опишите задачу. FREE MAX подберёт подходящие инструменты или подготовит ответ с помощью подключённого ИИ."));feed.appendChild(welcome);taskEl.value="";consentEl.checked=false;taskEl.focus()}
 async function submit(path,button){
- const task=taskEl.value.trim();if(!task){showError("Сначала опишите задачу.");taskEl.focus();return}
- button.disabled=true;button.textContent="Выполняется…";
+ const task=taskEl.value.trim();if(!task){taskEl.focus();return}
+ const welcome=document.getElementById("welcome");if(welcome)welcome.remove();
+ addMessage("user",task);const assistant=addMessage("assistant","");assistant.appendChild(el("p","answer-meta","Готовлю ответ…"));
+ taskEl.value="";button.disabled=true;routeButton.disabled=true;generateButton.disabled=true;
  try{
-  const body={task};if(path==="/api/chat")body.allow_cloud=document.getElementById("consent").checked;
+  const body={task};if(path==="/api/chat")body.allow_cloud=consentEl.checked;
   const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const data=await response.json();output.classList.remove("hidden");result.innerHTML="";
-  if(data.route)result.appendChild(renderRoute(data.route));
-  if(!response.ok){const p=document.createElement("p");p.className="error";p.textContent=errorCopy[data.error]||"Не удалось выполнить запрос: "+(data.error||"неизвестная ошибка");result.appendChild(p)}
+  const data=await response.json();assistant.replaceChildren(el("div","message-label","FREE MAX"));
+  if(data.route&&path==="/api/route")addRoute(assistant,data.route);
+  if(!response.ok)showError(assistant,data.error||"Не удалось выполнить запрос.");
   else if(data.response){
-   const heading=document.createElement("h2");heading.textContent="Ответ ИИ · "+data.response.provider;result.appendChild(heading);
-   const answer=document.createElement("p");answer.className="ai-answer";answer.textContent=data.response.content;result.appendChild(answer);
-   if(data.response.model){const meta=document.createElement("p");meta.className="muted";meta.textContent="Модель: "+data.response.model;result.appendChild(meta)}
+   const answer=el("div","answer");renderMarkdown(answer,data.response.content);assistant.appendChild(answer);
+   assistant.appendChild(el("div","answer-meta","Провайдер: "+data.response.provider+(data.response.model?" · Модель: "+data.response.model:"")));
   }
- }catch(error){showError("Не удалось связаться с локальным сервером FREE MAX. Проверьте, запущен ли он.")}
- finally{button.disabled=false;button.textContent=path==="/api/route"?"Подобрать инструменты":"Получить ответ от ИИ"}
+ }catch(error){assistant.replaceChildren(el("div","message-label","FREE MAX"));showError(assistant,"Не удалось связаться с локальным сервером. Проверьте, запущен ли он.")}
+ finally{button.disabled=false;routeButton.disabled=false;generateButton.disabled=false;taskEl.focus();conversation.scrollTop=conversation.scrollHeight}
 }
 routeButton.addEventListener("click",()=>submit("/api/route",routeButton));
 generateButton.addEventListener("click",()=>submit("/api/chat",generateButton));
-fetch("/api/providers").then(r=>r.json()).then(data=>{
- const root=document.getElementById("providers");root.textContent="";
- if(!data.providers||!data.providers.length){root.textContent="Провайдеры не подключены.";return}
- data.providers.forEach(p=>{const tag=document.createElement("span");tag.className="provider";tag.textContent=p.name+" · "+(p.available?"настроен":"не настроен");root.appendChild(tag)})
-}).catch(()=>{document.getElementById("providers").textContent="Статус провайдеров недоступен."});
-</script></body></html>
+document.getElementById("newChat").addEventListener("click",resetChat);
+document.getElementById("mobileNew").addEventListener("click",resetChat);
+taskEl.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();submit("/api/chat",generateButton)}});
+fetch("/api/providers").then(r=>r.json()).then(data=>{const names=(data.providers||[]).map(p=>p.name);if(names.length)document.querySelector(".side-status").title="Провайдеры: "+names.join(", ")}).catch(()=>{});
+</script>
+</body>
+</html>
