@@ -18,7 +18,9 @@ No third-party packages, Docker, paid services, API keys, or model downloads are
 
 ## MVP features
 
-- Local browser interface with task entry.
+- Chat-style local browser interface with a centered conversation, message turns, a bottom composer, responsive layout, and a new-request control.
+- Assistant output renders common Markdown safely as DOM text/elements: headings, paragraphs, emphasis, lists, quotes, inline code, and fenced code blocks. No third-party frontend runtime is loaded.
+- The browser keeps the visible conversation only in the current tab; each request is sent independently and does not include previous turns as model context.
 - POST /api/route calls the existing deterministic Task Router and returns category, primary/fallback tools, workflow, and verification reminder.
 - GET /api/health reports local server health.
 - GET /api/providers reports provider registration and local configuration only; it does not call provider APIs.
@@ -36,6 +38,10 @@ No third-party packages, Docker, paid services, API keys, or model downloads are
 - API keys are read from environment variables by the existing provider adapter; never put them in HTML, browser JavaScript, or source control.
 - Cloud generation is opt-in per request. Do not enable it for confidential or sensitive material.
 - This MVP does not provide authentication or remote access; do not expose the server to a LAN or the public internet.
+
+## Interface notes
+
+The UI follows a familiar modern AI-chat layout while remaining a small static asset served by the local Python server. Cloud consent remains unchecked by default and applies only to the individual generation request. The chat-like transcript is a visual session history only; multi-turn model context and persistent conversation storage are not implemented.
 
 ## Verification
 
