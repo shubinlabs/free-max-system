@@ -17,6 +17,7 @@ class GroqProviderError(RuntimeError):
 class GroqProvider:
     """Optional Groq cloud provider; each request requires explicit cloud consent."""
 
+    requires_cloud_consent = True
     name = "groq"
     capabilities = ProviderCapabilities(text_generation=True)
     DEFAULT_MODEL = "openai/gpt-oss-20b"
