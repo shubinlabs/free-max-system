@@ -33,3 +33,15 @@ The user must supply their own key through a local environment variable or secur
 ## Verification
 
 The adapter tests mock the HTTP boundary and verify common-interface compatibility, request mapping, response normalization, unavailable configuration, privacy default (`store=false`), and the cloud-consent gate.
+
+
+## Opt-in live smoke test
+
+From the repository root, configure the user's key in the local shell (never commit it) and run:
+
+```bash
+export GEMINI_API_KEY="your-key"
+python3 scripts/test_gemini_live.py --allow-cloud
+```
+
+The script refuses to run without the explicit `--allow-cloud` flag and sends only a fixed, non-sensitive connectivity prompt. It does not print the key. A successful result confirms live API connectivity for the configured account/model at test time; it does not establish a permanent free quota. Do not paste the key into chat or GitHub.
