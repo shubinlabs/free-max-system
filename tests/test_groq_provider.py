@@ -51,6 +51,7 @@ class GroqProviderTests(unittest.TestCase):
         self.assertEqual(response.usage["input_tokens"], 7)
         req = opener.call_args.args[0]
         self.assertEqual(req.get_header("Authorization"), "Bearer test-key")
+        self.assertEqual(req.get_header("User-agent"), "FREE-MAX/1.1.0 (https://github.com/shubinlabs/free-max-system)")
         self.assertEqual(req.full_url, GroqProvider.API_URL)
         sent = json.loads(req.data)
         self.assertEqual(sent["model"], GroqProvider.DEFAULT_MODEL)
