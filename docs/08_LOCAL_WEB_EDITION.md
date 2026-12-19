@@ -25,7 +25,7 @@ No third-party packages, Docker, paid services, API keys, or model downloads are
 - GET /api/health reports local server health.
 - GET /api/providers reports provider registration and local configuration only; it does not call provider APIs.
 - POST /api/chat uses the text-generation capability filter before invoking the quota-aware Fallback Engine.
-- The cloud-consent checkbox is unchecked by default and applies to one request. Without explicit consent, a cloud-only request is rejected before provider dispatch.
+- Text generation uses the configured cloud provider automatically; there is no per-request consent checkbox. The interface clearly discloses cloud processing before the user submits a prompt.
 - The first configured cloud adapter is Groq, enabled only when GROQ_API_KEY is set in the local environment. No key is required to run the local UI or Task Router.
 
 ## Security boundaries
@@ -36,12 +36,12 @@ No third-party packages, Docker, paid services, API keys, or model downloads are
 - Request bodies are limited to 32 KiB; task input is limited to 12,000 characters.
 - Prompts are not written to server logs.
 - API keys are read from environment variables by the existing provider adapter; never put them in HTML, browser JavaScript, or source control.
-- Cloud generation is opt-in per request. Do not enable it for confidential or sensitive material.
+- Cloud generation is automatic when a cloud provider is configured. Do not submit confidential or sensitive material.
 - This MVP does not provide authentication or remote access; do not expose the server to a LAN or the public internet.
 
 ## Interface notes
 
-The UI follows a familiar modern AI-chat layout while remaining a small static asset served by the local Python server. Cloud consent remains unchecked by default and applies only to the individual generation request. The chat-like transcript is a visual session history only; multi-turn model context and persistent conversation storage are not implemented.
+The UI follows a familiar modern AI-chat layout while remaining a small static asset served by the local Python server. Cloud generation is automatic; the composer displays a persistent disclosure that prompts are sent to the configured cloud AI provider. The chat-like transcript is a visual session history only; multi-turn model context and persistent conversation storage are not implemented.
 
 ## Verification
 
