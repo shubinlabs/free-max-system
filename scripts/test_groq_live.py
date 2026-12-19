@@ -39,7 +39,7 @@ def main() -> int:
         prompt="Reply with exactly: FREE MAX Groq connection OK",
         system_prompt="You are performing a connectivity smoke test. Follow the requested format exactly.",
         model=args.model,
-        max_tokens=48,
+        max_tokens=256,
         metadata={"allow_cloud": True},
     )
     try:
