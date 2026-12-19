@@ -28,6 +28,24 @@ class QuotaManagerTests(unittest.TestCase):
         self.assertTrue(manager.can_acquire("groq", estimated_tokens=65))
         self.assertFalse(manager.can_acquire("groq", estimated_tokens=66))
 
+    def test_reservations_reconcile_their_own_event_out_of_order(self):
+        manager = QuotaManager({"groq": QuotaLimit(max_tokens=200)})
+        first = manager.reserve("groq", estimated_tokens=80)
+        second = manager.reserve("groq", estimated_tokens=70)
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        manager.record_usage("groq", 20, reservation_id=first)
+        manager.record_usage("groq", 30, reservation_id=second)
+        self.assertEqual(manager.snapshot("groq")["tokens"], 50)
+
+    def test_unknown_or_expired_reservation_does_not_mutate_another_event(self):
+        manager = QuotaManager({"groq": QuotaLimit(max_tokens=200)})
+        reservation = manager.reserve("groq", estimated_tokens=40)
+        manager.record_usage("groq", 15, reservation_id="not-the-reservation")
+        self.assertEqual(manager.snapshot("groq")["tokens"], 40)
+        manager.record_usage("groq", 10, reservation_id=reservation)
+        self.assertEqual(manager.snapshot("groq")["tokens"], 10)
+
     def test_rolling_window_expires_old_events(self):
         clock = FakeClock()
         manager = QuotaManager(
