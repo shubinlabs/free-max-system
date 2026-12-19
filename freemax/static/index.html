@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>FREE MAX — Local Edition</title>
+<meta name="color-scheme" content="light dark"><title>FREE MAX — Локальная версия</title>
 <style>
 :root{color-scheme:light dark;--bg:#111318;--panel:#1b1e25;--line:#343945;--text:#f1eee8;--muted:#a7a9b0;--accent:#c6a77b;--danger:#e39a91}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}
@@ -30,54 +30,70 @@ footer{color:var(--muted);font-size:12px;margin-top:28px}
 </style>
 </head>
 <body><main>
-<header><div class="brand">FREE MAX SYSTEM</div><div class="local">● LOCAL EDITION</div></header>
-<h1>Your work.<br>Routed intelligently.</h1>
-<p class="intro">A private local workspace for task routing, with optional cloud generation. The task router works without API keys or internet access.</p>
+<header><div class="brand">FREE MAX SYSTEM</div><div class="local">● ЛОКАЛЬНАЯ ВЕРСИЯ</div></header>
+<h1>Ваши задачи.<br>Умная маршрутизация.</h1>
+<p class="intro">Личное рабочее пространство на вашем компьютере: определение подходящего инструмента и, при желании, генерация ответа с помощью облачного ИИ. Маршрутизатор задач работает без API-ключей и подключения к интернету.</p>
 <section class="panel">
-<label for="task">What would you like to do?</label>
-<textarea id="task" maxlength="12000" placeholder="Describe your task… / Опишите задачу…"></textarea>
-<div class="actions"><button id="route">Route task</button><button id="generate" class="secondary">Generate with AI</button></div>
-<label class="consent"><input id="consent" type="checkbox"><span>I explicitly allow this task to be sent to a configured cloud AI provider for this request. Do not enable for confidential or sensitive content.</span></label>
-<p class="hint">Cloud generation is optional. Consent starts unchecked and applies only to this request.</p>
+<label for="task">Что вы хотите сделать?</label>
+<textarea id="task" maxlength="12000" placeholder="Опишите свою задачу…"></textarea>
+<div class="actions"><button id="route">Подобрать инструменты</button><button id="generate" class="secondary">Получить ответ от ИИ</button></div>
+<label class="consent"><input id="consent" type="checkbox"><span>Я явно разрешаю отправить эту задачу подключённому облачному ИИ-провайдеру для выполнения этого запроса. Не включайте эту опцию для конфиденциальных и чувствительных данных.</span></label>
+<p class="hint">Использование облачного ИИ необязательно. Согласие изначально выключено и действует только для одного запроса.</p>
 </section>
 <section id="output" class="panel hidden" aria-live="polite"><div id="result" class="result"></div></section>
-<section class="panel"><h2 style="font-size:17px;margin:0 0 8px">Connected providers</h2><div id="providers" class="muted">Checking local configuration…</div><p class="hint">Availability checks only local configuration; no API request is made.</p></section>
-<footer>FREE MAX 1.0 · Runs on this computer · No mandatory paid services</footer>
+<section class="panel"><h2 style="font-size:17px;margin:0 0 8px">Подключённые ИИ-провайдеры</h2><div id="providers" class="muted">Проверяем локальные настройки…</div><p class="hint">Проверяется только локальная конфигурация. Запросы к API провайдеров не выполняются.</p></section>
+<footer>FREE MAX 1.0 · Работает на вашем компьютере · Платные сервисы не обязательны</footer>
 </main>
 <script>
 const taskEl=document.getElementById("task"),output=document.getElementById("output"),result=document.getElementById("result");
 const routeButton=document.getElementById("route"),generateButton=document.getElementById("generate");
-function showError(message){output.classList.remove("hidden");result.innerHTML="";const p=document.createElement("p");p.className="error";p.textContent=message;result.appendChild(p)}
+const categoryNames={coding:"Программирование",research:"Исследования",documents:"Работа с документами",learning:"Обучение",image:"Изображения",general:"Общие задачи"};
+const routeCopy={
+ coding:{primary:"ChatGPT Free + GitHub",fallback:"Gemini Free / Claude Free + локальный Python",workflow:["Попросите ChatGPT изучить задачу и предложить минимальное изменение.","Используйте GitHub для контроля версий; перед принятием изменений запустите тесты локально.","Попросите вторую модель проверить критичную логику и граничные случаи."],verification:"Запустите тесты и изучите изменения. Не запускайте непроверенный код и не раскрывайте секреты."},
+ research:{primary:"ChatGPT Search / Deep Research",fallback:"Perplexity Standard; Gemini Notebook для предоставленных источников",workflow:["Сформулируйте исследовательский вопрос и временной диапазон.","Соберите первоисточники и зафиксируйте даты публикации.","Систематизируйте выводы со ссылками, отделяя факты, интерпретации и неопределённость."],verification:"Откройте источники и проверьте ключевые утверждения по первичным документам; отметьте противоречия."},
+ documents:{primary:"Анализ файлов в ChatGPT",fallback:"Gemini Notebook для анализа по источникам; локальный Python для структурированных данных",workflow:["Загружайте только несекретные файлы или используйте локальную обработку.","Запросите извлечение фактов со ссылками на страницы, листы и строки.","Экспортируйте результат и сравните его с исходным файлом."],verification:"Проверьте итоги, формулы, единицы измерения, пропущенные строки и ссылки на источники."},
+ learning:{primary:"ChatGPT Free / Study Mode (если доступен)",fallback:"Claude Free или Gemini Free",workflow:["Попросите кратко оценить ваши текущие знания.","Изучайте по одной теме за раз на примерах с пошаговым разбором.","Решите новую задачу самостоятельно, не подглядывая в объяснение."],verification:"Используйте активное воспроизведение: объясните тему по памяти и решите незнакомую задачу."},
+ image:{primary:"Генерация и анализ изображений в ChatGPT",fallback:"Gemini Free",workflow:["Опишите объект, назначение, композицию, стиль и обязательный текст.","Создайте первый вариант и оцените его по исходному заданию.","Вносите изменения только для исправления конкретных недостатков."],verification:"Проверьте точность изображения, типографику, композицию и права на использование исходных материалов."},
+ general:{primary:"ChatGPT Free",fallback:"Gemini Free / Claude Free",workflow:["Опишите цель, ограничения и желаемый формат результата.","Попросите сначала дать краткий ответ и явно указать допущения.","Используйте вторую модель, если решение важно или остаётся неопределённость."],verification:"Проверьте фактические утверждения, допущения и соответствие результата поставленной задаче."}
+};
+const errorCopy={
+ "Cloud use requires explicit consent for this request.":"Для использования облачного ИИ необходимо явно дать согласие на этот запрос.",
+ "No configured provider supports text generation.":"Нет настроенного провайдера, поддерживающего генерацию текста.",
+ "Task must be a non-empty string.":"Введите описание задачи.",
+ "Task description must not be empty.":"Описание задачи не должно быть пустым.",
+ "Task is too long (maximum 12,000 characters).":"Слишком длинная задача. Максимум — 12 000 символов."
+};
+function showError(message){output.classList.remove("hidden");result.innerHTML="";const p=document.createElement("p");p.className="error";p.textContent=errorCopy[message]||message;result.appendChild(p)}
 function renderRoute(route){
- const section=document.createElement("div"),title=document.createElement("h2");
- title.textContent="Recommended workflow · "+route.category.toUpperCase();section.appendChild(title);
- const primary=document.createElement("p");primary.textContent="Primary: "+route.primary;section.appendChild(primary);
- const fallback=document.createElement("p");fallback.textContent="Fallback: "+route.fallback;section.appendChild(fallback);
- const list=document.createElement("ol");route.workflow.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.appendChild(li)});section.appendChild(list);
- const verify=document.createElement("p");verify.className="muted";verify.textContent="Verification: "+route.verification;section.appendChild(verify);return section
+ const copy=routeCopy[route.category]||routeCopy.general,section=document.createElement("div"),title=document.createElement("h2");
+ title.textContent="Рекомендуемый сценарий · "+(categoryNames[route.category]||"Общие задачи");section.appendChild(title);
+ const primary=document.createElement("p");primary.textContent="Основной инструмент: "+copy.primary;section.appendChild(primary);
+ const fallback=document.createElement("p");fallback.textContent="Альтернативы: "+copy.fallback;section.appendChild(fallback);
+ const list=document.createElement("ol");copy.workflow.forEach(item=>{const li=document.createElement("li");li.textContent=item;list.appendChild(li)});section.appendChild(list);
+ const verify=document.createElement("p");verify.className="muted";verify.textContent="Проверка результата: "+copy.verification;section.appendChild(verify);return section
 }
 async function submit(path,button){
- const task=taskEl.value.trim();if(!task){showError("Describe a task first.");taskEl.focus();return}
- button.disabled=true;button.textContent="Working…";
+ const task=taskEl.value.trim();if(!task){showError("Сначала опишите задачу.");taskEl.focus();return}
+ button.disabled=true;button.textContent="Выполняется…";
  try{
   const body={task};if(path==="/api/chat")body.allow_cloud=document.getElementById("consent").checked;
   const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await response.json();output.classList.remove("hidden");result.innerHTML="";
   if(data.route)result.appendChild(renderRoute(data.route));
-  if(!response.ok){const p=document.createElement("p");p.className="error";p.textContent=data.error||"Request failed.";result.appendChild(p)}
+  if(!response.ok){const p=document.createElement("p");p.className="error";p.textContent=errorCopy[data.error]||"Не удалось выполнить запрос: "+(data.error||"неизвестная ошибка");result.appendChild(p)}
   else if(data.response){
-   const heading=document.createElement("h2");heading.textContent="AI response · "+data.response.provider;result.appendChild(heading);
+   const heading=document.createElement("h2");heading.textContent="Ответ ИИ · "+data.response.provider;result.appendChild(heading);
    const answer=document.createElement("p");answer.textContent=data.response.content;result.appendChild(answer);
-   if(data.response.model){const meta=document.createElement("p");meta.className="muted";meta.textContent="Model: "+data.response.model;result.appendChild(meta)}
+   if(data.response.model){const meta=document.createElement("p");meta.className="muted";meta.textContent="Модель: "+data.response.model;result.appendChild(meta)}
   }
- }catch(error){showError("Could not reach the local FREE MAX server. Check that it is running.")}
- finally{button.disabled=false;button.textContent=path==="/api/route"?"Route task":"Generate with AI"}
+ }catch(error){showError("Не удалось связаться с локальным сервером FREE MAX. Проверьте, запущен ли он.")}
+ finally{button.disabled=false;button.textContent=path==="/api/route"?"Подобрать инструменты":"Получить ответ от ИИ"}
 }
 routeButton.addEventListener("click",()=>submit("/api/route",routeButton));
 generateButton.addEventListener("click",()=>submit("/api/chat",generateButton));
 fetch("/api/providers").then(r=>r.json()).then(data=>{
  const root=document.getElementById("providers");root.textContent="";
- if(!data.providers||!data.providers.length){root.textContent="No providers registered.";return}
- data.providers.forEach(p=>{const tag=document.createElement("span");tag.className="provider";tag.textContent=p.name+" · "+(p.available?"configured":"not configured");root.appendChild(tag)})
-}).catch(()=>{document.getElementById("providers").textContent="Provider status unavailable."});
+ if(!data.providers||!data.providers.length){root.textContent="Провайдеры не подключены.";return}
+ data.providers.forEach(p=>{const tag=document.createElement("span");tag.className="provider";tag.textContent=p.name+" · "+(p.available?"настроен":"не настроен");root.appendChild(tag)})
+}).catch(()=>{document.getElementById("providers").textContent="Статус провайдеров недоступен."});
 </script></body></html>
