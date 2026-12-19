@@ -61,7 +61,10 @@ class LocalWebTests(unittest.TestCase):
     def test_serves_local_interface(self):
         status, body = self.get("/")
         self.assertEqual(status, 200)
-        self.assertIn(b"FREE MAX SYSTEM", body)
+        self.assertIn(b"FREE MAX", body)
+        self.assertIn(b"function renderMarkdown", body)
+        self.assertIn(b"message-body", body)
+        self.assertIn("Каждый запрос обрабатывается независимо".encode("utf-8"), body)
 
     def test_route_endpoint_never_calls_provider(self):
         with self.post("/api/route", {"task": "Explain Python decorators"}) as response:
