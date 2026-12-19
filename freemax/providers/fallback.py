@@ -77,9 +77,13 @@ class FallbackEngine:
             try:
                 response = provider.generate(request)
             except RuntimeError as exc:
-                reason = str(exc) or type(exc).__name__
+                detail = str(exc)
+                rate_limited = "HTTP 429" in detail or "rate limit" in detail.lower()
+                reason = "rate limited (HTTP 429)" if rate_limited else (
+                    f"{type(exc).__name__}: provider call failed"
+                )
                 attempts.append(ProviderAttempt(name, reason))
-                if "HTTP 429" in reason or "rate limit" in reason.lower():
+                if rate_limited:
                     self.quota_manager.set_cooldown(name, self.rate_limit_cooldown)
                 continue
 
