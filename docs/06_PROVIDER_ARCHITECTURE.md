@@ -7,19 +7,20 @@ The provider-neutral contract and registry remain vendor-independent. This incre
 ## Gemini adapter
 
 - Uses Python standard library only; no mandatory SDK or extra package.
-- Sends text requests to the Gemini Developer API `generateContent` endpoint.
+- Uses Google's recommended **Interactions API**: `POST /v1beta/interactions`.
 - Reads the key from `GEMINI_API_KEY`; optional model override: `GEMINI_MODEL`.
 - Default model identifier: `gemini-3.5-flash-lite`; callers can override it per request.
 - Uses the `x-goog-api-key` header; the key is never placed in URL, request metadata, or source control.
 - Maps the common prompt, system prompt, temperature, and max-token settings into the API request.
-- Normalizes generated text and token usage into `ProviderResponse`.
+- Normalizes generated text into `ProviderResponse`.
+- Sets `store=false` on every request so prompts and responses are not retained as Interactions resources by default.
 - Availability checks local configuration only and make no network call.
 - Every generation call requires explicit per-request consent: `metadata={"allow_cloud": True}`. Without it, the adapter fails before making a request.
-- Unit tests use a mocked HTTP response; they do not contact Google or consume quota.
+- Unit tests mock the HTTP boundary; they do not contact Google or consume quota.
 
 ## Free-tier and privacy boundaries
 
-A valid API key does not guarantee free usage. Google controls model availability, quotas, rate limits, and billing eligibility; these can vary by account, region, and time. The adapter does not promise a permanently free quota and does not retry or silently switch providers.
+A valid API key does not guarantee free usage. Google controls model availability, quotas, rate limits, and billing eligibility; these can vary by account, region, and time. Verify the selected model's current quota and pricing in AI Studio before live testing. The adapter does not promise a permanently free quota and does not retry or silently switch providers.
 
 The user must supply their own key through a local environment variable or secure local configuration. Never commit the key. Do not send user content to Gemini unless the specific request has explicit cloud consent.
 
@@ -31,4 +32,4 @@ The user must supply their own key through a local environment variable or secur
 
 ## Verification
 
-The adapter tests mock the HTTP boundary and verify common-interface compatibility, request mapping, response normalization, unavailable configuration, and the cloud-consent gate.
+The adapter tests mock the HTTP boundary and verify common-interface compatibility, request mapping, response normalization, unavailable configuration, privacy default (`store=false`), and the cloud-consent gate.
