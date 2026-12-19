@@ -69,6 +69,7 @@ class GroqProvider:
             headers={
                 "Authorization": f"Bearer {self._api_key}",
                 "Content-Type": "application/json",
+                "User-Agent": "FREE-MAX/1.1.0 (https://github.com/shubinlabs/free-max-system)",
             },
             method="POST",
         )
