@@ -22,7 +22,7 @@ The provider-neutral contract and registry remain vendor-independent. Groq is th
 `QuotaManager` applies configurable, process-local rolling-window limits per provider:
 
 - Optional maximum requests and tokens per window.
-- Request slots are consumed before a provider call, so failed attempts still count against the local request budget.
+- Request slots are consumed before a provider call, so failed attempts still count against the local request budget. If a call fails before usage is known, its token estimate is conservatively retained rather than assuming zero usage.
 - Estimated output tokens are reserved atomically before dispatch; normalized actual token usage replaces the matching reservation after success. Each reservation has an ID, so concurrent provider responses cannot overwrite another request's accounting. If usage is absent, the estimate remains charged.
 - HTTP 429/rate-limit failures trigger a configurable local cooldown (30 seconds by default).
 - Limits are local safety controls, not a live view of provider account quotas. State resets when the process restarts.
